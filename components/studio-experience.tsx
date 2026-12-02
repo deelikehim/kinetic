@@ -52,7 +52,7 @@ export default function StudioExperience() {
       <div className="expertise-marquee" aria-label="Our capabilities">
         <div className="marquee-track">
           {[0, 1, 2, 3].map((copy) => <div className="marquee-set" aria-hidden={copy > 0} key={copy}>
-            {['Brand worlds', 'Digital craft', 'Web experiences', 'Creative technology', 'Motion stories', 'Ideas made real'].map((label) => <span key={label}>{label}<i aria-hidden="true">✳</i></span>)}
+            {['Motion stories', 'Ideas made real', 'Brand worlds', 'Digital craft'].map((label) => <span key={label}>{label}<i aria-hidden="true"><Asterisk /></i></span>)}
           </div>)}
         </div>
       </div>
