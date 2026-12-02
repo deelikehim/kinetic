@@ -12,13 +12,13 @@ export const metadata: Metadata = {
     siteName: 'SETAL Studio',
     locale: 'en_NG',
     type: 'website',
-    images: ['/setal/hero.jpg'],
+    images: ['/setal/studio-hero-identity.png'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'SETAL Studio — Independent design for ambitious brands',
     description: 'Distinctive identities, websites, and interactive experiences from Lagos, Nigeria.',
-    images: ['/setal/hero.jpg'],
+    images: ['/setal/studio-hero-identity.png'],
   },
   generator: 'v0.app',
   icons: {
