@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Menu } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react'
+import { useState, type MouseEvent } from 'react'
 import { ProcessTimeline, ProjectShowcase } from '@/components/setal-interactions'
 
 type PageName = 'work' | 'services' | 'studio' | 'contact'
@@ -25,7 +25,19 @@ const offerings = [
 ]
 
 function SiteHeader() {
-  return <header className="site-header"><Link className="site-brand" href="/" aria-label="SETAL Studio home"><span className="site-brand-mark">S</span><span>SETAL<span className="brand-period">.</span><small>INDEPENDENT DIGITAL STUDIO</small></span></Link><nav className="site-nav" aria-label="Main navigation"><Link className="site-nav-index" href="/">Index</Link><Link href="/work">Work</Link><Link href="/services">Services</Link><Link href="/studio">Studio</Link><Link href="/contact">Contact</Link></nav><Link className="site-header-cta" href="/contact">Start a project <ArrowUpRight size={15} aria-hidden="true" /></Link><details className="site-mobile-menu"><summary aria-label="Open navigation"><Menu size={22} /></summary><nav aria-label="Mobile navigation"><Link href="/">Index</Link><Link href="/work">Work</Link><Link href="/services">Services</Link><Link href="/studio">Studio</Link><Link href="/contact">Contact</Link></nav></details></header>
+  const mobileNavigation = [
+    { label: 'Index', href: '/' },
+    { label: 'Work', href: '/work' },
+    { label: 'Services', href: '/services' },
+    { label: 'Studio', href: '/studio' },
+    { label: 'Contact', href: '/contact' },
+  ]
+
+  function closeMobileMenu(event: MouseEvent<HTMLAnchorElement>) {
+    event.currentTarget.closest('details')?.removeAttribute('open')
+  }
+
+  return <header className="site-header"><Link className="site-brand" href="/" aria-label="SETAL Studio home"><span className="site-brand-mark">S</span><span>SETAL<span className="brand-period">.</span><small>INDEPENDENT DIGITAL STUDIO</small></span></Link><nav className="site-nav" aria-label="Main navigation"><Link className="site-nav-index" href="/">Index</Link><Link href="/work">Work</Link><Link href="/services">Services</Link><Link href="/studio">Studio</Link><Link href="/contact">Contact</Link></nav><Link className="site-header-cta" href="/contact">Start a project <ArrowUpRight size={15} aria-hidden="true" /></Link><details className="site-mobile-menu"><summary aria-label="Toggle navigation"><Menu className="mobile-menu-open" size={22} aria-hidden="true" /><X className="mobile-menu-close" size={22} aria-hidden="true" /></summary><nav aria-label="Mobile navigation">{mobileNavigation.map((item, index) => <Link href={item.href} key={item.href} onClick={closeMobileMenu}><span className="mobile-menu-number">0{index + 1}</span><span>{item.label}</span></Link>)}<Link className="mobile-menu-cta" href="/contact" onClick={closeMobileMenu}>Start a project <ArrowUpRight aria-hidden="true" /></Link></nav></details></header>
 }
 
 function SiteFooter() {

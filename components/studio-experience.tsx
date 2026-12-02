@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDown, ArrowUpRight, Asterisk, Menu } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Asterisk, Menu, X } from 'lucide-react'
 import { ProcessTimeline, ProjectShowcase, TestimonialSlider } from '@/components/setal-interactions'
 
 const navigation = [
@@ -8,6 +8,11 @@ const navigation = [
   { label: 'Services', href: '/services' },
   { label: 'Studio', href: '/studio' },
   { label: 'Contact', href: '/contact' },
+]
+
+const mobileNavigation = [
+  { label: 'Index', href: '#index' },
+  ...navigation,
 ]
 
 export default function StudioExperience() {
@@ -25,10 +30,10 @@ export default function StudioExperience() {
         </nav>
         <a className="header-cta" href="/contact">Start a project <ArrowUpRight aria-hidden="true" /></a>
         <details className="mobile-menu">
-          <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
+          <summary aria-label="Toggle navigation"><Menu className="mobile-menu-open" aria-hidden="true" /><X className="mobile-menu-close" aria-hidden="true" /></summary>
           <nav aria-label="Mobile navigation">
-            {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
-            <a href="/contact">Start a project</a>
+            {mobileNavigation.map((item, index) => <a key={item.href} href={item.href} onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}><span className="mobile-menu-number">0{index + 1}</span><span>{item.label}</span></a>)}
+            <a className="mobile-menu-cta" href="/contact" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Start a project <ArrowUpRight aria-hidden="true" /></a>
           </nav>
         </details>
       </header>
@@ -52,7 +57,12 @@ export default function StudioExperience() {
       <div className="expertise-marquee" aria-label="Our capabilities">
         <div className="marquee-track">
           {[0, 1, 2, 3].map((copy) => <div className="marquee-set" aria-hidden={copy > 0} key={copy}>
-            {['Motion stories', 'Ideas made real', 'Brand worlds', 'Digital craft'].map((label) => <span key={label}>{label}<i aria-hidden="true"><Asterisk /></i></span>)}
+            {[
+              { label: 'Motion stories', style: 'display' },
+              { label: 'Ideas made real', style: 'script' },
+              { label: 'Brand worlds', style: 'sans' },
+              { label: 'Digital craft', style: 'display' },
+            ].map(({ label, style }) => <span className={`marquee-phrase marquee-phrase-${style}`} key={label}>{label}<i aria-hidden="true"><Asterisk /></i></span>)}
           </div>)}
         </div>
       </div>
@@ -117,7 +127,7 @@ export default function StudioExperience() {
         <a href="/contact"><span>02 / YOUR PROJECT</span><strong>Tell us what you imagine</strong><ArrowUpRight aria-hidden="true" /></a>
       </section>
 
-      <section className="closing-cta" aria-label="Start a project"><span className="closing-spark" aria-hidden="true">✳</span><p>SMALL STUDIO. OPEN POSSIBILITIES.</p><h2>Good work starts<br /><em>with a conversation.</em></h2><a href="/contact">Start a conversation <ArrowUpRight aria-hidden="true" /></a></section>
+      <section className="closing-cta" aria-label="Start a project"><Asterisk className="closing-spark" aria-hidden="true" /><p>SMALL STUDIO. OPEN POSSIBILITIES.</p><h2>Good work starts<br /><em>with a conversation.</em></h2><a href="/contact">Start a conversation <ArrowUpRight aria-hidden="true" /></a></section>
 
       <footer className="footer">
         <a className="footer-brand" href="#index"><span>SETAL<span className="brand-period">.</span></span><i>Studio</i></a>
