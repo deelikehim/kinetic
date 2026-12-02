@@ -58,10 +58,10 @@ export default function StudioExperience() {
         <div className="marquee-track">
           {[0, 1, 2, 3].map((copy) => <div className="marquee-set" aria-hidden={copy > 0} key={copy}>
             {[
-              { label: 'Motion stories', style: 'display' },
-              { label: 'Ideas made real', style: 'script' },
-              { label: 'Brand worlds', style: 'sans' },
-              { label: 'Digital craft', style: 'display' },
+              { label: 'Stories in motion', style: 'display' },
+              { label: 'Ideas made tangible', style: 'script' },
+              { label: 'Brands with character', style: 'sans' },
+              { label: 'Digital craft, considered', style: 'display' },
             ].map(({ label, style }) => <span className={`marquee-phrase marquee-phrase-${style}`} key={label}>{label}<i aria-hidden="true"><Asterisk /></i></span>)}
           </div>)}
         </div>
