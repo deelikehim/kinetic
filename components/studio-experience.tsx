@@ -39,7 +39,7 @@ export default function StudioExperience() {
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-art" aria-hidden="true"><img src="/setal/studio-hero-identity.png" alt="" fetchPriority="high" /></div>
+        <div className="hero-art" aria-hidden="true"><img src="/setal/studio-hero-blue.png" alt="" fetchPriority="high" /></div>
         <div className="hero-shade" aria-hidden="true" />
         <div className="hero-content">
           <div className="hero-kicker"><span className="live-dot" /> INDEPENDENT STUDIO · LAGOS, NIGERIA</div>
