@@ -3,8 +3,23 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'SETAL Studio — Independent Creative Practice',
-  description: 'Independent by nature. Curious by design. Explore a collection of thoughtful identities, vivid campaigns, and good ideas from SETAL Studio.',
+  metadataBase: new URL('https://setalstudio.pages.dev'),
+  title: 'SETAL Studio — Independent design for ambitious brands',
+  description: 'An independent studio of seven designers, engineers, and strategists building distinctive identities, websites, and interactive experiences from Lagos, Nigeria.',
+  openGraph: {
+    title: 'SETAL Studio — Independent design for ambitious brands',
+    description: 'Distinctive identities, websites, and interactive experiences for brands that refuse to look like everyone else.',
+    siteName: 'SETAL Studio',
+    locale: 'en_NG',
+    type: 'website',
+    images: ['/setal/hero.jpg'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SETAL Studio — Independent design for ambitious brands',
+    description: 'Distinctive identities, websites, and interactive experiences from Lagos, Nigeria.',
+    images: ['/setal/hero.jpg'],
+  },
   generator: 'v0.app',
   icons: {
     icon: [
