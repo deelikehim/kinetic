@@ -111,10 +111,10 @@ const faqs = [
 ]
 
 const navigation = [
-  { label: 'Work', href: '#selected-work' },
-  { label: 'Services', href: '#services' },
-  { label: 'Studio', href: '#studio' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Work', href: '/work' },
+  { label: 'Services', href: '/services' },
+  { label: 'Studio', href: '/studio' },
+  { label: 'Contact', href: '/contact' },
 ]
 
 function InquiryForm() {
@@ -203,12 +203,12 @@ export default function StudioExperience() {
         <nav className="desktop-nav" aria-label="Main navigation">
           {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
         </nav>
-        <a className="header-cta" href="#contact">Start a project <ArrowUpRight aria-hidden="true" /></a>
+        <a className="header-cta" href="/contact">Start a project <ArrowUpRight aria-hidden="true" /></a>
         <details className="mobile-menu">
           <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
           <nav aria-label="Mobile navigation">
             {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
-            <a href="#contact">Start a project</a>
+            <a href="/contact">Start a project</a>
           </nav>
         </details>
       </header>
