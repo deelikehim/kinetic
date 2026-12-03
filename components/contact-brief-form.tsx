@@ -1,6 +1,6 @@
 'use client'
 
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUpRight, MessageCircle, MessageSquare, Phone, Send } from 'lucide-react'
 
 const services = [
@@ -29,31 +29,47 @@ const quickLinks = [
   { title: 'SMS', detail: 'Text us directly', href: 'sms:+2347046787443', Icon: MessageSquare, external: false },
 ]
 
-function handleSubmit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault()
-  const formData = new FormData(event.currentTarget)
-  const servicesSelected = formData.getAll('services').join(', ') || 'Not selected'
-  const phone = `${formData.get('countryCode')} ${formData.get('phone')}`
-  const body = [
-    `Name: ${formData.get('name')}`,
-    `Email: ${formData.get('email')}`,
-    `Company: ${formData.get('company') || 'Not provided'}`,
-    `Phone: ${phone}`,
-    `Service tier: ${servicesSelected}`,
-    `Budget: ${formData.get('budget') || 'Not selected'}`,
-    `Preferred contact: ${formData.get('preferredContact')}`,
-    '',
-    'Project details:',
-    String(formData.get('brief') || ''),
-  ].join('\n')
-  const subject = `Project enquiry — ${formData.get('name')}`
-  window.location.href = `mailto:setalstudio@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
-
 export default function ContactBriefForm() {
+  const [submissionState, setSubmissionState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    const payload = {
+      name: String(formData.get('name') ?? ''),
+      email: String(formData.get('email') ?? ''),
+      company: String(formData.get('company') ?? ''),
+      countryCode: String(formData.get('countryCode') ?? ''),
+      phone: String(formData.get('phone') ?? ''),
+      services: formData.getAll('services').filter((value): value is string => typeof value === 'string'),
+      budget: String(formData.get('budget') ?? ''),
+      preferredContact: String(formData.get('preferredContact') ?? ''),
+      brief: String(formData.get('brief') ?? ''),
+      website: String(formData.get('website') ?? ''),
+    }
+
+    setSubmissionState('sending')
+
+    try {
+      const response = await fetch('/api/enquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+
+      if (!response.ok) throw new Error('Enquiry delivery failed')
+
+      form.reset()
+      setSubmissionState('sent')
+    } catch {
+      setSubmissionState('error')
+    }
+  }
+
   return (
     <section className="contact-page" aria-label="Project enquiry and studio contact details">
-      <form className="contact-brief" onSubmit={handleSubmit}>
+      <form className="contact-brief" onSubmit={handleSubmit} aria-busy={submissionState === 'sending'}>
         <label className="contact-field">
           <span className="contact-label">Your name</span>
           <input name="name" autoComplete="name" placeholder="Name" required />
@@ -124,8 +140,23 @@ export default function ContactBriefForm() {
           <textarea name="brief" rows={4} placeholder="Goals, timeline, references, anything we should know…" required />
         </label>
 
-        <button className="button button-yellow contact-submit" type="submit">Send brief <ArrowRight aria-hidden="true" /></button>
-        <p className="form-hint">Your email app opens with the brief ready to send.</p>
+        <label className="contact-honeypot" aria-hidden="true">
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+
+        <button className="button button-yellow contact-submit" type="submit" disabled={submissionState === 'sending'}>
+          {submissionState === 'sending' ? 'Sending…' : 'Send brief'} <ArrowRight aria-hidden="true" />
+        </button>
+        <p className="form-hint" role={submissionState === 'error' ? 'alert' : 'status'} aria-live={submissionState === 'error' ? 'assertive' : 'polite'}>
+          {submissionState === 'sending'
+            ? 'Sending your enquiry to SETAL Studio…'
+            : submissionState === 'sent'
+              ? "Your enquiry has been sent. We'll follow up using your preferred contact method."
+              : submissionState === 'error'
+                ? "We couldn't send your brief. Please try again or use the direct contact details."
+                : "This form sends your enquiry to SETAL Studio's Telegram inbox."}
+        </p>
       </form>
 
       <aside className="contact-page-aside" aria-label="Contact SETAL Studio">

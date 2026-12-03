@@ -552,6 +552,8 @@ button { cursor: pointer; }
 .contact-brief .contact-submit { align-self: flex-start; min-width: 150px; }
 .contact-submit svg { width: 15px; height: 15px; }
 .form-hint { margin: -16px 0 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.5; }
+.contact-honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+.contact-submit:disabled { cursor: wait; opacity: .65; }
 .contact-page-aside { display: flex; min-width: 0; flex-direction: column; gap: 30px; align-self: start; position: sticky; top: 100px; }
 .contact-aside-block { padding-top: 18px; border-top: 1px solid var(--line); }
 .contact-direct-details { padding-top: 0; border-top: 0; }
