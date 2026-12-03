@@ -22,7 +22,7 @@ export default function StudioExperience() {
         <a className="brand-lockup" href="#index" aria-label="SETAL Studio, home">
           <span className="brand-mark">S</span>
           <span className="brand-word">SETAL<span className="brand-period">.</span></span>
-          <span className="brand-caption">STUDIO — EST. 2019</span>
+          <span className="brand-caption">STUDIO — EST. 2026</span>
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           <a className="nav-index" href="#index" aria-current="page">Index</a>

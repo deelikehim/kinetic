@@ -27,7 +27,7 @@ const meanings = [
 ]
 
 const studioStats = [
-  { value: '2019', label: 'FOUNDED IN LAGOS' },
+  { value: '2026', label: 'FOUNDED IN LAGOS' },
   { value: '5', label: 'CONTINENTS SERVED' },
   { value: '12', label: 'PROJECTS PER YEAR, BY CHOICE' },
 ]
