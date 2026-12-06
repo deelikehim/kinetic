@@ -16,13 +16,46 @@ export default function StudioMotion() {
     let frame = 0
     let pointerX = window.innerWidth / 2
     let pointerY = window.innerHeight / 2
+    let pointerTarget: Element | null = null
+    let magneticTarget: HTMLElement | null = null
+    let tiltTarget: HTMLElement | null = null
 
     const updateCursor = (event: PointerEvent) => {
       pointerX = event.clientX
       pointerY = event.clientY
+      pointerTarget = event.target instanceof Element ? event.target : null
       if (frame) return
       frame = window.requestAnimationFrame(() => {
         cursor.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0)`
+
+        const magnetic = pointerTarget?.closest<HTMLElement>('[data-magnetic]') ?? null
+        if (magneticTarget && magneticTarget !== magnetic) {
+          magneticTarget.classList.remove('is-magnetic')
+          magneticTarget.style.removeProperty('--magnetic-x')
+          magneticTarget.style.removeProperty('--magnetic-y')
+        }
+        magneticTarget = magnetic
+        if (magnetic) {
+          const rect = magnetic.getBoundingClientRect()
+          magnetic.classList.add('is-magnetic')
+          magnetic.style.setProperty('--magnetic-x', `${(pointerX - rect.left - rect.width / 2) * 0.16}px`)
+          magnetic.style.setProperty('--magnetic-y', `${(pointerY - rect.top - rect.height / 2) * 0.2}px`)
+        }
+
+        const tilted = pointerTarget?.closest<HTMLElement>('.showcase-image, .studio-mark, .hero-content') ?? null
+        if (tiltTarget && tiltTarget !== tilted) {
+          tiltTarget.classList.remove('is-tilting')
+          tiltTarget.style.removeProperty('--tilt-x')
+          tiltTarget.style.removeProperty('--tilt-y')
+        }
+        tiltTarget = tilted
+        if (tilted) {
+          const rect = tilted.getBoundingClientRect()
+          tilted.classList.add('is-tilting')
+          tilted.style.setProperty('--tilt-x', `${((pointerX - rect.left) / rect.width - 0.5) * 7}deg`)
+          tilted.style.setProperty('--tilt-y', `${(0.5 - (pointerY - rect.top) / rect.height) * 6}deg`)
+        }
+
         frame = 0
       })
     }
@@ -32,70 +65,32 @@ export default function StudioMotion() {
       cursor.classList.toggle('is-active', Boolean(target))
     }
 
-    const moveMagnetic = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-magnetic]') : null
-      document.querySelectorAll<HTMLElement>('[data-magnetic].is-magnetic').forEach((button) => {
-        if (button !== target) {
-          button.classList.remove('is-magnetic')
-          button.style.removeProperty('--magnetic-x')
-          button.style.removeProperty('--magnetic-y')
-        }
-      })
-      if (!target) return
-      const rect = target.getBoundingClientRect()
-      const x = (event.clientX - rect.left - rect.width / 2) * 0.16
-      const y = (event.clientY - rect.top - rect.height / 2) * 0.2
-      target.classList.add('is-magnetic')
-      target.style.setProperty('--magnetic-x', `${x}px`)
-      target.style.setProperty('--magnetic-y', `${y}px`)
-    }
-
-    const resetMagnetic = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-magnetic]') : null
-      target?.classList.remove('is-magnetic')
-      target?.style.removeProperty('--magnetic-x')
-      target?.style.removeProperty('--magnetic-y')
-    }
-
-    const moveTilt = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.showcase-image, .studio-mark, .hero-content') : null
-      document.querySelectorAll<HTMLElement>('.showcase-image.is-tilting, .studio-mark.is-tilting, .hero-content.is-tilting').forEach((panel) => {
-        if (panel !== target) {
-          panel.classList.remove('is-tilting')
-          panel.style.removeProperty('--tilt-x')
-          panel.style.removeProperty('--tilt-y')
-        }
-      })
-      if (!target) return
-      const rect = target.getBoundingClientRect()
-      target.classList.add('is-tilting')
-      target.style.setProperty('--tilt-x', `${((event.clientX - rect.left) / rect.width - 0.5) * 7}deg`)
-      target.style.setProperty('--tilt-y', `${(0.5 - (event.clientY - rect.top) / rect.height) * 6}deg`)
-    }
-
-    const resetTilt = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.showcase-image, .studio-mark, .hero-content') : null
-      target?.classList.remove('is-tilting')
-      target?.style.removeProperty('--tilt-x')
-      target?.style.removeProperty('--tilt-y')
+    const resetEffects = (event: PointerEvent) => {
+      const nextTarget = event.relatedTarget instanceof Element ? event.relatedTarget : null
+      if (magneticTarget && !magneticTarget.contains(nextTarget)) {
+        magneticTarget.classList.remove('is-magnetic')
+        magneticTarget.style.removeProperty('--magnetic-x')
+        magneticTarget.style.removeProperty('--magnetic-y')
+        magneticTarget = null
+      }
+      if (tiltTarget && !tiltTarget.contains(nextTarget)) {
+        tiltTarget.classList.remove('is-tilting')
+        tiltTarget.style.removeProperty('--tilt-x')
+        tiltTarget.style.removeProperty('--tilt-y')
+        tiltTarget = null
+      }
     }
 
     document.addEventListener('pointermove', updateCursor, { passive: true })
     document.addEventListener('pointerover', activateCursor)
     document.addEventListener('pointerout', activateCursor)
-    document.addEventListener('pointermove', moveMagnetic, { passive: true })
-    document.addEventListener('pointerout', resetMagnetic)
-    document.addEventListener('pointermove', moveTilt, { passive: true })
-    document.addEventListener('pointerout', resetTilt)
+    document.addEventListener('pointerout', resetEffects)
 
     return () => {
       document.removeEventListener('pointermove', updateCursor)
       document.removeEventListener('pointerover', activateCursor)
       document.removeEventListener('pointerout', activateCursor)
-      document.removeEventListener('pointermove', moveMagnetic)
-      document.removeEventListener('pointerout', resetMagnetic)
-      document.removeEventListener('pointermove', moveTilt)
-      document.removeEventListener('pointerout', resetTilt)
+      document.removeEventListener('pointerout', resetEffects)
       shell.classList.remove('has-studio-cursor')
       if (frame) window.cancelAnimationFrame(frame)
     }
