@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUpRight, Asterisk, Menu, X } from 'lucide-react'
 import { ProcessTimeline, ProjectShowcase, TestimonialSlider } from '@/components/setal-interactions'
+import StudioMotion from '@/components/studio-motion'
 
 const navigation = [
   { label: 'Work', href: '/work' },
@@ -18,6 +19,7 @@ const mobileNavigation = [
 export default function StudioExperience() {
   return (
     <main className="studio-shell" id="index">
+      <StudioMotion />
       <header className="topbar">
         <a className="brand-lockup" href="#index" aria-label="SETAL Studio, home">
           <span className="brand-mark">S</span>
@@ -26,9 +28,17 @@ export default function StudioExperience() {
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           <a className="nav-index" href="#index" aria-current="page">Index</a>
-          {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
+          <details className="nav-dropdown">
+            <summary>Explore <span aria-hidden="true">⌄</span></summary>
+            <div className="nav-dropdown-panel">
+              <a href="#selected-work" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Selected work <ArrowUpRight aria-hidden="true" /></a>
+              <a href="#process" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Our process <ArrowUpRight aria-hidden="true" /></a>
+              <a href="/work" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Full work index <ArrowUpRight aria-hidden="true" /></a>
+            </div>
+          </details>
+          {navigation.filter((item) => item.label !== 'Work').map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
         </nav>
-        <a className="header-cta" href="/contact">Start a project <ArrowUpRight aria-hidden="true" /></a>
+        <a className="header-cta" data-magnetic href="/contact">Start a project <ArrowUpRight aria-hidden="true" /></a>
         <details className="mobile-menu">
           <summary aria-label="Toggle navigation"><Menu className="mobile-menu-open" aria-hidden="true" /><X className="mobile-menu-close" aria-hidden="true" /></summary>
           <nav aria-label="Mobile navigation">
@@ -127,7 +137,7 @@ export default function StudioExperience() {
         <a href="/contact"><span>02 / YOUR PROJECT</span><strong>Tell us what you imagine</strong><ArrowUpRight aria-hidden="true" /></a>
       </section>
 
-      <section className="closing-cta" aria-label="Start a project"><Asterisk className="closing-spark" aria-hidden="true" /><p>SMALL STUDIO. OPEN POSSIBILITIES.</p><h2>Good work starts<br /><em>with a conversation.</em></h2><a href="/contact">Start a conversation <ArrowUpRight aria-hidden="true" /></a></section>
+      <section className="closing-cta" aria-label="Start a project"><Asterisk className="closing-spark" aria-hidden="true" /><p>SMALL STUDIO. OPEN POSSIBILITIES.</p><h2>Good work starts<br /><em>with a conversation.</em></h2><a data-magnetic href="/contact">Start a conversation <ArrowUpRight aria-hidden="true" /></a></section>
 
       <footer className="footer">
         <a className="footer-brand" href="#index"><span>SETAL<span className="brand-period">.</span></span><i>Studio</i></a>
