@@ -25,13 +25,13 @@ export function ProjectShowcase({ projects }: { projects: PortfolioProject[] }) 
 
   useEffect(() => {
     const track = trackRef.current
-    if (!track || projects.length < 2) return
+    if (!track || projects.length < 2 || window.matchMedia('(max-width: 760px), (prefers-reduced-motion: reduce)').matches) return
 
     const timer = window.setInterval(() => {
       const next = (activeRef.current + 1) % projects.length
       activeRef.current = next
       track.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
-    }, 3000)
+    }, 5200)
 
     return () => window.clearInterval(timer)
   }, [projects.length])

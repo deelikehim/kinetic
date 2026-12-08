@@ -87,8 +87,10 @@ button { cursor: pointer; }
 .portfolio-home .showcase { display: block; }
 .showcase-image { position: relative; display: grid; place-items: center; width: 100%; height: clamp(220px, 53vw, 640px); overflow: hidden; background: #d8d4ca; }
 .portfolio-home .showcase-image { height: clamp(220px, min(53vw, calc(100svh - 225px)), 640px); }
-.showcase-gallery { display: flex; width: 100%; height: min(76svh, 760px); min-height: 380px; align-items: stretch; justify-content: flex-start; gap: 16px; overflow-x: auto; overflow-y: hidden; padding: 0 2px; background: var(--contact-background); perspective: none; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+.showcase-gallery { display: flex; width: 100%; height: clamp(320px, 52vw, 590px); min-height: 320px; align-items: stretch; justify-content: flex-start; gap: 14px; overflow-x: auto; overflow-y: hidden; padding: 0 1px; background: var(--ink); perspective: none; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
 .showcase-gallery::-webkit-scrollbar { display: none; }
+.showcase-panel { position: relative; flex: 0 0 calc(100% - clamp(64px, 20vw, 180px)); height: 100%; overflow: hidden; background: var(--ink); scroll-snap-align: start; }
+.showcase-panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .portfolio-home .showcase-panel { position: relative; z-index: auto; flex: 0 0 100%; height: 100%; overflow: hidden; border: 0; background: var(--contact-background); box-shadow: none; scroll-snap-align: start; }
 .portfolio-home .showcase-panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .portfolio-home .showcase-caption { position: absolute; right: 0; bottom: 0; left: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 34px clamp(12px, 2vw, 24px) 16px; color: var(--contact-background); border: 0; background: linear-gradient(0deg, rgba(20,33,31,.82), rgba(20,33,31,0)); }
@@ -121,6 +123,10 @@ button { cursor: pointer; }
 .portfolio-home .showcase-caption > div > p:last-child { font-size: 14px; line-height: 1.5; }
 .showcase-caption h3 { margin: 0; font: clamp(27px, 4vw, 42px)/.96 'Archivo Black', sans-serif; letter-spacing: -.06em; }
 .showcase-caption > div > p:last-child { margin: 7px 0 0; color: #666878; font-size: 12px; }
+.showcase-panel .showcase-caption { position: absolute; inset: auto 0 0; align-items: flex-end; padding: 52px 18px 18px; color: var(--cream); border: 0; background: linear-gradient(0deg, rgba(7,9,31,.9), rgba(7,9,31,0)); }
+.showcase-panel .showcase-caption .eyebrow { color: rgba(245,242,233,.78); }
+.showcase-panel .showcase-caption h2 { margin: 0; color: var(--cream); font: clamp(24px, 4vw, 40px)/.98 'Archivo Black', sans-serif; letter-spacing: -.06em; }
+.showcase-panel .showcase-caption > div > p:last-child { color: rgba(245,242,233,.84); font-size: 12px; line-height: 1.5; }
 .text-link { display: inline-flex; align-items: center; gap: 9px; padding: 8px 0; color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .showcase-controls { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 14px; }
 .portfolio-home .showcase-controls { padding-top: 2px; }
@@ -490,8 +496,8 @@ button { cursor: pointer; }
 .work-carousel-heading .eyebrow { margin: 0; color: var(--yellow); }
 .work-carousel-heading h2 { margin: 0; font: clamp(30px, 4.2vw, 54px)/.92 'Archivo Black', sans-serif; letter-spacing: -.07em; text-align: right; }
 .work-carousel-heading h2 em { color: var(--yellow); font: italic 1.04em/.95 'Yellowtail', cursive; }
-.work-carousel .showcase-gallery { height: clamp(330px, 48vw, 590px); }
-.work-carousel .showcase-panel { flex-basis: clamp(210px, 34vw, 450px); }
+.work-carousel .showcase-gallery { height: clamp(320px, 48vw, 590px); }
+.work-carousel .showcase-panel { flex-basis: calc(100% - clamp(64px, 20vw, 180px)); }
 .work-carousel .showcase-panel-side { flex-basis: clamp(120px, 19vw, 250px); }
 .work-carousel .showcase-caption h3 { color: var(--cream); }
 .work-carousel .showcase-visit { color: var(--ink); background: var(--yellow); }
@@ -655,9 +661,10 @@ button { cursor: pointer; }
   .work-carousel { padding: 34px 7vw 54px; }
   .work-carousel-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
   .work-carousel-heading h2 { text-align: left; }
-  .work-carousel .showcase-gallery { height: 360px; }
-  .work-carousel .showcase-panel { flex-basis: 60vw; height: 78%; }
-  .work-carousel .showcase-panel-side { flex-basis: 22vw; height: 64%; }
+.work-carousel .showcase-gallery { height: 320px; }
+.work-carousel .showcase-panel { flex-basis: calc(100% - 64px); height: 100%; }
+.work-carousel .showcase-panel-side { flex-basis: 22vw; height: 64%; }
+
   .work-carousel .showcase-panel-previous { margin-right: -5vw; }
   .work-carousel .showcase-panel-next { margin-left: -5vw; }
   .work-carousel .showcase-controls { gap: 12px; }
