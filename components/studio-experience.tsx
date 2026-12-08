@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUpRight, Asterisk, Menu, X } from 'lucide-react'
 import { ProcessTimeline, ProjectShowcase, TestimonialSlider } from '@/components/setal-interactions'
 import StudioMotion from '@/components/studio-motion'
+import type { PortfolioProject } from '@/lib/portfolio-types'
 
 const navigation = [
   { label: 'Work', href: '/work' },
@@ -16,7 +17,7 @@ const mobileNavigation = [
   ...navigation,
 ]
 
-export default function StudioExperience() {
+export default function StudioExperience({ projects }: { projects: PortfolioProject[] }) {
   return (
     <main className="studio-shell" id="index">
       <StudioMotion />
@@ -77,12 +78,8 @@ export default function StudioExperience() {
         </div>
       </div>
 
-      <section className="work-section section-wrap" id="selected-work" aria-labelledby="work-title">
-        <div className="section-heading">
-          <div><p className="eyebrow">[ 01 ] SELECTED WORK</p><h2 id="work-title">Every project<br />is a small<br /><em>monument.</em></h2></div>
-          <p className="section-intro">Selected work across identity, web, and interactive. Pick a project, take it for a spin, and visit the work in its natural habitat.</p>
-        </div>
-        <ProjectShowcase />
+      <section className="work-section section-wrap" id="selected-work" aria-label="Selected project showcase">
+        <ProjectShowcase projects={projects} />
       </section>
 
       <section className="method-section" id="process" aria-labelledby="method-title">

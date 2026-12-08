@@ -7,17 +7,9 @@ import { useState, type MouseEvent } from 'react'
 import { ProcessTimeline, ProjectShowcase } from '@/components/setal-interactions'
 import StudioMeaning from '@/components/studio-meaning'
 import ContactBriefForm from '@/components/contact-brief-form'
+import type { PortfolioProject } from '@/lib/portfolio-types'
 
 type PageName = 'work' | 'services' | 'studio' | 'contact'
-
-const projects = [
-  { name: 'OJB Architects', type: 'Architecture · Digital flagship', year: '2026', image: '/setal/ojb-architects-residence.webp', link: 'https://ojbarchitects.pages.dev/' },
-  { name: 'Barkyard Spot', type: 'Hospitality · Brand experience', year: '2025', image: '/setal/barkyard.png', link: 'https://barkyardspot.lovable.app/' },
-  { name: 'Westfield Business School', type: 'Education · Digital platform', year: '2026', image: '/setal/westfield.jpg', link: 'https://westfield.lovable.app/' },
-  { name: 'NBTI Journal', type: 'Editorial · Publishing', year: '2026', image: '/setal/nbti-journal.jpg', link: 'https://nbtiblog.lovable.app/' },
-  { name: 'Climax Club', type: 'Hospitality · Membership', year: '2025', image: '/setal/climax-club.png', link: 'https://climaxclub-zdvqacav.manus.space/' },
-  { name: 'TIC Lagos', type: 'Innovation · Ecosystem', year: '2026', image: '/setal/tic-lagos.png', link: 'https://technologyincubationcenter.lovable.app/' },
-]
 
 const offerings = [
   { n: '01', title: 'Landing pages', text: 'A focused, single-page website for a product launch, campaign, waitlist or lead-generation goal. We design the page, add a clear contact form and make sure it works smoothly on phones.', deliverables: 'Single-page design · Contact form · Mobile-ready build · Basic SEO & analytics' },
@@ -55,11 +47,11 @@ function PageIntro({ number, kicker, title, italic, description }: { number: str
   return <section className="inner-hero"><p className="eyebrow">[{number}] {kicker}</p><h1>{title}<br /><em>{italic}</em></h1><p className="inner-hero-copy">{description}</p><span className="inner-hero-index">SETAL STUDIO · 2026</span></section>
 }
 
-function WorkPage() {
+function WorkPage({ projects }: { projects: PortfolioProject[] }) {
   const [filter, setFilter] = useState('All work')
-  const categories = ['All work', 'Digital', 'Editorial', 'Hospitality']
-  const filtered = projects.filter((project) => filter === 'All work' || (filter === 'Editorial' && project.type.includes('Editorial')) || (filter === 'Hospitality' && project.type.includes('Hospitality')) || (filter === 'Digital' && !project.type.includes('Editorial') && !project.type.includes('Hospitality')))
-  return <><PageIntro number="01" kicker="SELECTED WORK" title="Made to mean" italic="something." description="A selection of collaborations built on a simple belief: the best digital work makes people feel something, then gives them a reason to act."/><section className="page-section work-index"><div className="work-index-top"><p className="eyebrow">A FEW RECENT COLLABORATIONS</p><div className="work-filters" role="group" aria-label="Filter projects">{categories.map((category) => <button type="button" key={category} onClick={() => setFilter(category)} aria-pressed={filter === category}>{category}</button>)}</div></div><div className="work-grid">{filtered.map((project, index) => <a className="work-card" key={project.name} href={project.link} target="_blank" rel="noreferrer"><div className="work-card-image"><img src={project.image} alt={`${project.name} project`} loading="lazy"/><span>{String(index + 1).padStart(2, '0')} / 06</span><i><ArrowUpRight size={19}/></i></div><div className="work-card-meta"><div><h2>{project.name}</h2><p>{project.type}</p></div><span>{project.year}</span></div></a>)}</div></section><section className="playable-work"><div><p className="eyebrow">INTERACTIVE INDEX</p><h2>Take a closer<br/><em>look around.</em></h2></div><ProjectShowcase/></section><Callout/></>
+  const categories = ['All work', 'Architecture', 'Digital', 'Editorial', 'Hospitality']
+  const filtered = projects.filter((project) => filter === 'All work' || (filter === 'Editorial' && project.discipline === 'editorial') || (filter === 'Hospitality' && project.discipline === 'hospitality') || (filter === 'Architecture' && project.discipline === 'architecture') || (filter === 'Digital' && !['editorial', 'hospitality'].includes(project.discipline)))
+  return <><PageIntro number="01" kicker="SELECTED WORK" title="Made to mean" italic="something." description="A selection of collaborations built on a simple belief: the best digital work makes people feel something, then gives them a reason to act."/><section className="page-section work-index"><div className="work-index-top"><p className="eyebrow">A FEW RECENT COLLABORATIONS</p><div className="work-filters" role="group" aria-label="Filter projects">{categories.map((category) => <button type="button" key={category} onClick={() => setFilter(category)} aria-pressed={filter === category}>{category}</button>)}</div></div></section><section className="playable-work work-carousel"><div className="work-carousel-heading"><p className="eyebrow">SELECTED PROJECTS · {String(filtered.length).padStart(2, '0')}</p><h2>Made for<br/><em>real impact.</em></h2></div><ProjectShowcase projects={filtered}/></section><Callout/></>
 }
 
 function ServicesPage() {
@@ -85,7 +77,7 @@ function Callout() {
   return <section className="page-callout"><p className="eyebrow">HAVE SOMETHING IN MIND?</p><h2>Let&apos;s make it<br/><em>unforgettable.</em></h2><Link href="/contact">Start a conversation <ArrowUpRight size={16}/></Link></section>
 }
 
-export default function SitePage({ page }: { page: PageName }) {
-  const content = { work: <WorkPage/>, services: <ServicesPage/>, studio: <StudioPage/>, contact: <ContactPage/> }[page]
+export default function SitePage({ page, projects = [] }: { page: PageName; projects?: PortfolioProject[] }) {
+  const content = { work: <WorkPage projects={projects}/>, services: <ServicesPage/>, studio: <StudioPage/>, contact: <ContactPage/> }[page]
   return <main className="multi-page-site"><SiteHeader/>{content}<SiteFooter/></main>
 }
