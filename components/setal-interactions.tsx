@@ -1,8 +1,8 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import type { PortfolioProject } from '@/lib/portfolio-types'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const phases = [
   { number: '00', name: 'Discovery', description: 'Two weeks immersed in your business, customers, and category. Strategy before pixels.' },
@@ -20,52 +20,69 @@ const testimonials = [
 ]
 
 export function ProjectShowcase({ projects }: { projects: PortfolioProject[] }) {
-  const [active, setActive] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const currentIndex = projects.length ? active % projects.length : 0
-  const project = projects[currentIndex]
-  const previousProject = projects[(currentIndex - 1 + projects.length) % projects.length]
-  const nextProject = projects[(currentIndex + 1) % projects.length]
+  const trackRef = useRef<HTMLDivElement>(null)
+  const activeRef = useRef(0)
 
   useEffect(() => {
-    if (!playing || projects.length < 2) return
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % projects.length), 5200)
+    const track = trackRef.current
+    if (!track || projects.length < 2) return
+
+    const timer = window.setInterval(() => {
+      const next = (activeRef.current + 1) % projects.length
+      activeRef.current = next
+      track.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
+    }, 3000)
+
     return () => window.clearInterval(timer)
-  }, [playing, projects.length])
+  }, [projects.length])
 
-  function step(direction: number) {
-    setActive((current) => (current + direction + projects.length) % projects.length)
-  }
-
-  if (!project) return null
+  if (!projects.length) return null
 
   return (
-    <div className="showcase" role="region" aria-label="Interactive selected work showcase">
-      <div className="showcase-stage" aria-live="polite" aria-atomic="true">
-        <div className="showcase-gallery">
-          {projects.length > 1 && <div className="showcase-panel showcase-panel-side showcase-panel-previous" aria-hidden="true"><img src={previousProject.image} alt="" /></div>}
-          <div className="showcase-panel showcase-panel-current">
-            <img src={project.image} alt={project.alt} />
-            <a className="showcase-visit" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live website`}><ArrowUpRight aria-hidden="true" /></a>
-          </div>
-          {projects.length > 1 && <div className="showcase-panel showcase-panel-side showcase-panel-next" aria-hidden="true"><img src={nextProject.image} alt="" /></div>}
-        </div>
-        <div className="showcase-caption">
-          <div><p className="eyebrow">{project.category} · {project.year}</p><h3>{project.name}</h3><p>{project.description}</p></div>
-          <a className="text-link" href={project.url} target="_blank" rel="noreferrer">Live preview <ArrowUpRight aria-hidden="true" /></a>
-        </div>
+    <section className="showcase" role="region" aria-label="Selected work previews">
+      <div
+        className="showcase-gallery"
+        ref={trackRef}
+        tabIndex={0}
+        aria-label="Project previews; scroll or use the arrow keys to browse"
+        onWheel={(event) => {
+          if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+          event.preventDefault()
+          const next = Math.max(0, Math.min(projects.length - 1, activeRef.current + Math.sign(event.deltaY)))
+          trackRef.current?.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          const direction = event.key === 'ArrowRight' ? 1 : -1
+          const next = Math.max(0, Math.min(projects.length - 1, activeRef.current + direction))
+          trackRef.current?.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
+        }}
+        onScroll={(event) => {
+          const track = event.currentTarget
+          const trackBounds = track.getBoundingClientRect()
+          const index = Array.from(track.children).reduce((closest, child, childIndex, cards) => {
+            const distance = Math.abs(child.getBoundingClientRect().left - trackBounds.left)
+            return distance < Math.abs(cards[closest].getBoundingClientRect().left - trackBounds.left) ? childIndex : closest
+          }, 0)
+          activeRef.current = index
+        }}
+      >
+        {projects.map((project, index) => (
+          <article className="showcase-panel" key={project.slug} aria-label={`${index + 1} of ${projects.length}: ${project.name}`}>
+            <img src={project.image} alt={project.alt} loading={index === 0 ? 'eager' : 'lazy'} />
+            <div className="showcase-caption">
+              <div>
+                <p className="eyebrow">{project.category} · {project.year}</p>
+                <h2>{project.name}</h2>
+                <p>{project.description}</p>
+              </div>
+              <a className="showcase-visit" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live website`}><ArrowUpRight aria-hidden="true" /></a>
+            </div>
+          </article>
+        ))}
       </div>
-      <div className="showcase-controls">
-        <div className="showcase-dots" role="group" aria-label="Choose a project">
-          {projects.map((item, index) => <button key={item.slug} type="button" className={index === currentIndex ? 'showcase-dot active' : 'showcase-dot'} aria-label={`Show ${item.name}`} aria-pressed={index === currentIndex} onClick={() => setActive(index)}><span className="sr-only">{item.name}</span></button>)}
-        </div>
-        <div className="showcase-control-buttons">
-          <button className="play-control" type="button" aria-label={playing ? 'Pause showcase' : 'Play showcase'} aria-pressed={playing} onClick={() => setPlaying((value) => !value)}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}<span>{playing ? 'Pause' : 'Play'} showcase</span></button>
-          <button className="round-control" type="button" aria-label="Previous project" onClick={() => step(-1)}><ArrowLeft aria-hidden="true" /></button>
-          <button className="round-control" type="button" aria-label="Next project" onClick={() => step(1)}><ArrowRight aria-hidden="true" /></button>
-        </div>
-      </div>
-    </div>
+    </section>
   )
 }
 
