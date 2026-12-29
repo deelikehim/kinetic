@@ -142,7 +142,7 @@ async function readProjectFile(slug: string): Promise<(PortfolioProject & { stat
   }
 }
 
-function serializeProject(fields: ProjectFields, order: number): string {
+function serializeProject(fields: ProjectFields, order: number, status: string): string {
   return [
     '---',
     `title: ${JSON.stringify(fields.title)}`,
@@ -155,10 +155,19 @@ function serializeProject(fields: ProjectFields, order: number): string {
     `alt: ${JSON.stringify(fields.alt)}`,
     `url: ${JSON.stringify(fields.url)}`,
     `order: ${order}`,
-    'status: published',
+    `status: ${status === 'draft' ? 'draft' : 'published'}`,
     '---',
     '',
   ].join('\n')
+}
+
+async function writeProjectFile(slug: string, fields: ProjectFields, order: number, status: string): Promise<void> {
+  try {
+    await fs.mkdir(paths().projectsDir, { recursive: true })
+    await fs.writeFile(path.join(paths().projectsDir, `${slug}.md`), serializeProject(fields, order, status), 'utf8')
+  } catch (error) {
+    readOnlyMessage(error)
+  }
 }
 
 async function existingSlugs(): Promise<Set<string>> {
@@ -293,11 +302,7 @@ export async function publishAdminProject(input: PublishProjectInput): Promise<P
     }
   }
 
-  try {
-    await fs.writeFile(path.join(projectsDir, `${slug}.md`), serializeProject(fields, order), 'utf8')
-  } catch (error) {
-    readOnlyMessage(error)
-  }
+  await writeProjectFile(slug, fields, order, 'published')
 
   const manifest = await readManifest()
   manifest.push({ slug, addedAt: new Date().toISOString() })
@@ -318,35 +323,131 @@ export async function publishAdminProject(input: PublishProjectInput): Promise<P
   }
 }
 
+export type UpdateProjectInput = {
+  url: string
+  title: string
+  description: string
+  category: string
+  type: string
+  discipline: Discipline
+  year: string
+  alt: string
+}
+
+function cleanProjectFields(input: UpdateProjectInput, image: string): ProjectFields {
+  const fields: ProjectFields = {
+    title: cleanText(input.title),
+    description: cleanText(input.description),
+    category: cleanText(input.category).toUpperCase(),
+    type: cleanText(input.type),
+    discipline: input.discipline,
+    year: cleanText(input.year),
+    image,
+    alt: cleanText(input.alt),
+    url: input.url,
+  }
+  if (!fields.title || !fields.description || !fields.category || !fields.type || !fields.alt) {
+    throw new AdminError('Some project details are empty. Fill them in and try again.')
+  }
+  return fields
+}
+
+function projectFromFile(slug: string, source: PortfolioProject): ProjectFields {
+  return {
+    title: source.name,
+    description: source.description,
+    category: source.category,
+    type: source.type,
+    discipline: source.discipline as Discipline,
+    year: source.year,
+    image: source.image,
+    alt: source.alt,
+    url: source.url,
+  }
+}
+
 export async function listAdminProjects(): Promise<AdminProject[]> {
   const manifest = await readManifest()
-  const projects: AdminProject[] = []
-  for (const item of manifest) {
-    const project = await readProjectFile(item.slug)
-    if (!project) continue
-    const { status: _status, ...rest } = project
-    projects.push({ ...rest, addedAt: item.addedAt })
+  const addedAtBySlug = new Map(manifest.map((item) => [item.slug, item.addedAt]))
+  let files: string[] = []
+  try {
+    files = (await fs.readdir(paths().projectsDir)).filter((file) => file.endsWith('.md'))
+  } catch {
+    return []
   }
-  return projects.sort((first, second) => second.addedAt.localeCompare(first.addedAt))
+
+  const projects: AdminProject[] = []
+  for (const file of files) {
+    const slug = file.slice(0, -3)
+    const project = await readProjectFile(slug)
+    if (!project) continue
+    if (project.status !== 'published') continue
+    const { status: _status, ...rest } = project
+    projects.push({ ...rest, addedAt: addedAtBySlug.get(slug) ?? '' })
+  }
+  return projects.sort((first, second) => first.order - second.order || first.slug.localeCompare(second.slug))
+}
+
+export async function updateAdminProject(slug: string, input: UpdateProjectInput): Promise<PortfolioProject> {
+  if (!SLUG_RE.test(slug)) throw new AdminError('That project could not be found.')
+  const existing = await readProjectFile(slug)
+  if (!existing) throw new AdminError('That project could not be found.')
+  const fields = cleanProjectFields(input, existing.image)
+  await writeProjectFile(slug, fields, existing.order, existing.status)
+  return {
+    slug,
+    name: fields.title,
+    category: fields.category,
+    type: fields.type,
+    discipline: fields.discipline,
+    description: fields.description,
+    year: fields.year,
+    image: fields.image,
+    alt: fields.alt,
+    url: fields.url,
+    order: existing.order,
+  }
+}
+
+export async function moveAdminProject(slug: string, direction: 'up' | 'down'): Promise<AdminProject[]> {
+  if (!SLUG_RE.test(slug)) throw new AdminError('That project could not be found.')
+  const ordered = await listAdminProjects()
+  const index = ordered.findIndex((project) => project.slug === slug)
+  if (index === -1) throw new AdminError('That project could not be found.')
+  const swapWith = direction === 'up' ? index - 1 : index + 1
+  if (swapWith < 0 || swapWith >= ordered.length) return ordered
+
+  const next = [...ordered]
+  ;[next[index], next[swapWith]] = [next[swapWith], next[index]]
+
+  for (let position = 0; position < next.length; position += 1) {
+    const item = next[position]
+    if (item.order === position) continue
+    await writeProjectFile(item.slug, projectFromFile(item.slug, item), position, 'published')
+    item.order = position
+  }
+  return next
 }
 
 export async function removeAdminProject(slug: string): Promise<void> {
   if (!SLUG_RE.test(slug)) throw new AdminError('That project could not be found.')
   const { projectsDir, setalDir } = paths()
   const manifest = await readManifest()
-  if (!manifest.some((item) => item.slug === slug)) {
-    throw new AdminError('Only projects added from this page can be removed here.')
+  const addedHere = manifest.some((item) => item.slug === slug)
+  const project = await readProjectFile(slug)
+  if (!project && !addedHere) {
+    throw new AdminError('That project could not be found.')
   }
 
-  const project = await readProjectFile(slug)
   try {
     await fs.unlink(path.join(projectsDir, `${slug}.md`)).catch(() => {})
   } catch (error) {
     readOnlyMessage(error)
   }
 
+  // Only delete artwork that the admin uploaded for this project, so shared site images stay intact.
   const image = project?.image ?? ''
-  if (/^\/setal\/[a-z0-9][a-z0-9-]*\.(jpg|png|webp|gif|avif)$/.test(image)) {
+  if (addedHere && /^\/setal\/[a-z0-9][a-z0-9-]*\.(jpg|png|webp|gif|avif)$/.test(image)) {
     const fileName = path.basename(image)
     const target = path.join(setalDir, fileName)
     if (path.dirname(target) === setalDir) {
@@ -354,5 +455,15 @@ export async function removeAdminProject(slug: string): Promise<void> {
     }
   }
 
-  await writeManifest(manifest.filter((item) => item.slug !== slug))
+  if (addedHere) {
+    await writeManifest(manifest.filter((item) => item.slug !== slug))
+  }
+
+  // Close the gap in slide positions so the remaining works stay sequential.
+  const remaining = await listAdminProjects()
+  for (let position = 0; position < remaining.length; position += 1) {
+    const item = remaining[position]
+    if (item.order === position) continue
+    await writeProjectFile(item.slug, projectFromFile(item.slug, item), position, 'published')
+  }
 }

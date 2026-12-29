@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowUpRight, CircleAlert, CircleCheck, Link2, LoaderCircle, Sparkles, Trash2 } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, CircleAlert, CircleCheck, Link2, LoaderCircle, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 type DraftFields = {
   title: string
@@ -14,6 +14,8 @@ type DraftFields = {
   year: string
   alt: string
 }
+
+type EditFields = DraftFields & { url: string }
 
 type Draft = {
   url: string
@@ -29,6 +31,12 @@ export type AdminProjectItem = {
   url: string
   image: string
   category: string
+  type: string
+  discipline: string
+  year: string
+  description: string
+  alt: string
+  order: number
 }
 
 const DISCIPLINE_OPTIONS = [
@@ -58,16 +66,25 @@ function initialsOf(value: string): string {
     .join('')
 }
 
-export default function AdminConsole({ projects, publishedCount }: { projects: AdminProjectItem[]; publishedCount: number }) {
+export default function AdminConsole({ projects }: { projects: AdminProjectItem[] }) {
   const router = useRouter()
   const resultRef = useRef<HTMLElement>(null)
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState<'idle' | 'generating' | 'publishing'>('idle')
   const [removingSlug, setRemovingSlug] = useState<string | null>(null)
+  const [movingSlug, setMovingSlug] = useState<string | null>(null)
+  const [savingSlug, setSavingSlug] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [fields, setFields] = useState<DraftFields | null>(null)
+  const [items, setItems] = useState(projects)
+  const [editingSlug, setEditingSlug] = useState<string | null>(null)
+  const [editFields, setEditFields] = useState<EditFields | null>(null)
+
+  useEffect(() => {
+    setItems(projects)
+  }, [projects])
 
   function updateField(key: keyof DraftFields, value: string) {
     setFields((current) => (current ? { ...current, [key]: value } : current))
@@ -136,9 +153,114 @@ export default function AdminConsole({ projects, publishedCount }: { projects: A
     }
   }
 
+  function startEdit(project: AdminProjectItem) {
+    setEditingSlug(project.slug)
+    setEditFields({
+      title: project.name,
+      description: project.description,
+      category: project.category,
+      type: project.type,
+      discipline: project.discipline || 'digital',
+      year: project.year,
+      url: project.url,
+      alt: project.alt,
+    })
+    setError(null)
+    setNotice(null)
+  }
+
+  function cancelEdit() {
+    setEditingSlug(null)
+    setEditFields(null)
+  }
+
+  function updateEditField(key: keyof EditFields, value: string) {
+    setEditFields((current) => (current ? { ...current, [key]: value } : current))
+  }
+
+  async function handleSaveEdit(event: FormEvent<HTMLFormElement>, project: AdminProjectItem) {
+    event.preventDefault()
+    if (!editFields || savingSlug) return
+    setSavingSlug(project.slug)
+    setError(null)
+    setNotice(null)
+    try {
+      const response = await fetch('/api/admin/projects', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: project.slug, ...editFields }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok || !data?.project) throw new Error(data?.error || 'The project could not be saved. Please try again.')
+      const saved = data.project as { name: string; category: string; type: string; discipline: string; description: string; year: string; alt: string; url: string; image: string }
+      setItems((current) =>
+        current.map((item) =>
+          item.slug === project.slug
+            ? {
+                ...item,
+                name: saved.name,
+                category: saved.category,
+                type: saved.type,
+                discipline: saved.discipline,
+                description: saved.description,
+                year: saved.year,
+                alt: saved.alt,
+                url: saved.url,
+                image: saved.image,
+              }
+            : item,
+        ),
+      )
+      setNotice(`${saved.name} was updated on the website.`)
+      cancelEdit()
+      router.refresh()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The project could not be saved. Please try again.')
+    } finally {
+      setSavingSlug(null)
+    }
+  }
+
+  async function handleMove(project: AdminProjectItem, direction: 'up' | 'down') {
+    if (movingSlug || removingSlug || savingSlug) return
+    const index = items.findIndex((item) => item.slug === project.slug)
+    const target = direction === 'up' ? index - 1 : index + 1
+    if (index === -1 || target < 0 || target >= items.length) return
+
+    const previous = items
+    const next = [...items]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    setItems(next)
+    setMovingSlug(project.slug)
+    setError(null)
+    setNotice(null)
+    try {
+      const response = await fetch('/api/admin/projects', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: project.slug, direction }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(data?.error || 'The slide could not be moved. Please try again.')
+      setNotice(`${project.name} is now slide ${target + 1} in the showcase.`)
+      router.refresh()
+    } catch (caught) {
+      setItems(previous)
+      setError(caught instanceof Error ? caught.message : 'The slide could not be moved. Please try again.')
+    } finally {
+      setMovingSlug(null)
+    }
+  }
+
   async function handleRemove(project: AdminProjectItem) {
     if (removingSlug) return
-    if (!window.confirm(`Remove ${project.name} from the website? Its cover image and entry will be deleted.`)) return
+    if (
+      !window.confirm(
+        `Remove ${project.name} from the website? Its work card, showcase slide and work index entry will be deleted.`,
+      )
+    ) {
+      return
+    }
     setRemovingSlug(project.slug)
     setError(null)
     setNotice(null)
@@ -146,6 +268,8 @@ export default function AdminConsole({ projects, publishedCount }: { projects: A
       const response = await fetch(`/api/admin/projects?slug=${encodeURIComponent(project.slug)}`, { method: 'DELETE' })
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(data?.error || 'The project could not be removed. Please try again.')
+      setItems((current) => current.filter((item) => item.slug !== project.slug))
+      if (editingSlug === project.slug) cancelEdit()
       setNotice(`${project.name} was removed from the website.`)
       router.refresh()
     } catch (caught) {
@@ -157,6 +281,7 @@ export default function AdminConsole({ projects, publishedCount }: { projects: A
 
   const generating = busy === 'generating'
   const publishing = busy === 'publishing'
+  const listBusy = movingSlug !== null || removingSlug !== null || savingSlug !== null
 
   return (
     <main className="admin-shell">
@@ -295,37 +420,130 @@ export default function AdminConsole({ projects, publishedCount }: { projects: A
         <section className="admin-manage" aria-labelledby="admin-manage-title">
           <div className="admin-manage-head">
             <div>
-              <p className="eyebrow">PUBLISHED FROM THIS PAGE</p>
-              <h2 id="admin-manage-title">Added projects</h2>
+              <p className="eyebrow">MANAGE EVERY PROJECT ON THE SITE</p>
+              <h2 id="admin-manage-title">Works in the showcase</h2>
             </div>
-            <span>{publishedCount} project{publishedCount === 1 ? '' : 's'} live on the site</span>
+            <span>{items.length} project{items.length === 1 ? '' : 's'} live · slide order matches this list</span>
           </div>
 
-          {projects.length === 0 ? (
-            <p className="admin-empty">Nothing has been added from this page yet. Projects you publish here will be listed for removal.</p>
+          {items.length === 0 ? (
+            <p className="admin-empty">No projects are published yet. Projects you add above will appear here for editing, reordering and removal.</p>
           ) : (
             <ul className="admin-project-list">
-              {projects.map((project) => (
-                <li key={project.slug}>
-                  <div className="admin-project-thumb">
-                    {project.image ? <img src={project.image} alt="" /> : <span aria-hidden="true">{initialsOf(project.name)}</span>}
-                  </div>
-                  <div className="admin-project-info">
-                    <strong>{project.name}</strong>
-                    <a href={project.url} target="_blank" rel="noreferrer">{hostnameOf(project.url)} <ArrowUpRight size={12} aria-hidden="true" /></a>
-                  </div>
-                  <button
-                    type="button"
-                    className="admin-remove"
-                    onClick={() => handleRemove(project)}
-                    disabled={removingSlug === project.slug}
-                    aria-label={`Remove ${project.name} from the website`}
-                  >
-                    {removingSlug === project.slug ? <LoaderCircle className="admin-spin" size={14} aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
-                    {removingSlug === project.slug ? 'Removing…' : 'Remove'}
-                  </button>
-                </li>
-              ))}
+              {items.map((project, index) => {
+                const editing = editingSlug === project.slug
+                return (
+                  <li key={project.slug} className={editing ? 'is-editing' : undefined}>
+                    <div className="admin-project-row">
+                      <span className="admin-project-position" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                      <div className="admin-project-thumb">
+                        {project.image ? <img src={project.image} alt="" /> : <span aria-hidden="true">{initialsOf(project.name)}</span>}
+                      </div>
+                      <div className="admin-project-info">
+                        <strong>{project.name}</strong>
+                        <a href={project.url} target="_blank" rel="noreferrer">{hostnameOf(project.url)} <ArrowUpRight size={12} aria-hidden="true" /></a>
+                      </div>
+                      <div className="admin-project-moves" role="group" aria-label={`Move ${project.name} in the showcase`}>
+                        <button
+                          type="button"
+                          className="admin-move"
+                          onClick={() => handleMove(project, 'up')}
+                          disabled={index === 0 || listBusy}
+                          aria-label={`Move ${project.name} up to slide ${index}`}
+                        >
+                          <ArrowUp size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-move"
+                          onClick={() => handleMove(project, 'down')}
+                          disabled={index === items.length - 1 || listBusy}
+                          aria-label={`Move ${project.name} down to slide ${index + 2}`}
+                        >
+                          <ArrowDown size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-edit"
+                        onClick={() => (editing ? cancelEdit() : startEdit(project))}
+                        disabled={savingSlug !== null || removingSlug !== null}
+                        aria-expanded={editing}
+                        aria-controls={`editor-${project.slug}`}
+                        aria-label={editing ? `Close editor for ${project.name}` : `Edit ${project.name}`}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        {editing ? 'Close' : 'Edit'}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-remove"
+                        onClick={() => handleRemove(project)}
+                        disabled={removingSlug === project.slug || listBusy}
+                        aria-label={`Remove ${project.name} from the website`}
+                      >
+                        {removingSlug === project.slug ? <LoaderCircle className="admin-spin" size={14} aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
+                        {removingSlug === project.slug ? 'Removing…' : 'Remove'}
+                      </button>
+                    </div>
+
+                    {editing && editFields ? (
+                      <form
+                        id={`editor-${project.slug}`}
+                        className="admin-project-editor"
+                        onSubmit={(event) => handleSaveEdit(event, project)}
+                        aria-label={`Edit ${project.name}`}
+                      >
+                        <div className="admin-fields">
+                          <div className="admin-field admin-field-wide">
+                            <label htmlFor="edit-title">Project name</label>
+                            <input id="edit-title" value={editFields.title} maxLength={70} onChange={(event) => updateEditField('title', event.target.value)} />
+                          </div>
+                          <div className="admin-field admin-field-wide">
+                            <label htmlFor="edit-description">Tagline</label>
+                            <input id="edit-description" value={editFields.description} maxLength={90} onChange={(event) => updateEditField('description', event.target.value)} />
+                          </div>
+                          <div className="admin-field">
+                            <label htmlFor="edit-category">Category</label>
+                            <input id="edit-category" value={editFields.category} maxLength={40} onChange={(event) => updateEditField('category', event.target.value)} />
+                          </div>
+                          <div className="admin-field">
+                            <label htmlFor="edit-type">Type</label>
+                            <input id="edit-type" value={editFields.type} maxLength={50} onChange={(event) => updateEditField('type', event.target.value)} />
+                          </div>
+                          <div className="admin-field">
+                            <label htmlFor="edit-discipline">Discipline</label>
+                            <select id="edit-discipline" value={editFields.discipline} onChange={(event) => updateEditField('discipline', event.target.value)}>
+                              {DISCIPLINE_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>{option.label}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="admin-field">
+                            <label htmlFor="edit-year">Year</label>
+                            <input id="edit-year" value={editFields.year} maxLength={4} inputMode="numeric" onChange={(event) => updateEditField('year', event.target.value)} />
+                          </div>
+                          <div className="admin-field admin-field-wide">
+                            <label htmlFor="edit-url">Live website link</label>
+                            <input id="edit-url" value={editFields.url} maxLength={2048} inputMode="url" spellCheck={false} onChange={(event) => updateEditField('url', event.target.value)} />
+                          </div>
+                          <div className="admin-field admin-field-wide">
+                            <label htmlFor="edit-alt">Image description</label>
+                            <input id="edit-alt" value={editFields.alt} maxLength={160} onChange={(event) => updateEditField('alt', event.target.value)} />
+                          </div>
+                        </div>
+                        <div className="admin-result-actions">
+                          <button type="submit" className="admin-primary" disabled={savingSlug !== null}>
+                            {savingSlug === project.slug ? <LoaderCircle className="admin-spin" size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
+                            {savingSlug === project.slug ? 'Saving…' : 'Save changes'}
+                          </button>
+                          <button type="button" className="admin-ghost" onClick={cancelEdit} disabled={savingSlug === project.slug}>Cancel</button>
+                        </div>
+                      </form>
+                    ) : null}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
