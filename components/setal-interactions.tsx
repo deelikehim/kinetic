@@ -137,7 +137,14 @@ export function ProjectShowcase({ projects }: { projects: PortfolioProject[] }) 
                   aria-label={isActive ? `${current + 1} of ${count}: ${project.name}` : undefined}
                   onClick={isActive || hidden ? undefined : () => select(index)}
                 >
-                  <img src={project.image} alt={isActive ? project.alt : ''} loading={Math.abs(offset) <= 2 ? 'eager' : 'lazy'} draggable={false} />
+                  {project.image ? (
+                    <img src={project.image} alt={isActive ? project.alt : ''} loading={Math.abs(offset) <= 2 ? 'eager' : 'lazy'} draggable={false} />
+                  ) : (
+                    <div className="showcase-card-fallback" aria-hidden="true">
+                      <span>{project.category}</span>
+                      <strong>{project.name}</strong>
+                    </div>
+                  )}
                   <div className="showcase-card-caption">
                     <div>
                       <p className="eyebrow">{project.category} · {project.year}</p>
