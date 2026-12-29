@@ -1,17 +1,8 @@
 'use client'
 
 import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react'
-import { useEffect, useState } from 'react'
-
-const projects = [
-  { name: 'OJB Architects', category: 'WEBSITE / ARCHITECTURE', description: 'Architecture shaped around people and place', year: '2026', image: '/setal/ojb-architects-residence.webp', alt: 'Two-storey cream OJB Architects residence with landscaped grounds', url: 'https://ojbarchitects.pages.dev/', style: 'project-ojb' },
-  { name: 'Barkyard Spot', category: 'WEBSITE / LIFESTYLE', description: 'A standout lounge experience', year: '2025', image: '/setal/barkyard.png', alt: 'Barkyard Spot website project artwork', url: 'https://barkyardspot.lovable.app/', style: 'project-barkyard' },
-  { name: 'Climax Club', category: 'WEBSITE / LIFESTYLE', description: 'A private members experience', year: '2025', image: '/setal/climax-club.png', alt: 'Climax Club website project artwork', url: 'https://climaxclub-zdvqacav.manus.space/', style: 'project-climax' },
-  { name: 'Westfield Business School', category: 'WEBSITE / EDUCATION', description: 'Educating Principled Leaders', year: '2026', image: '/setal/westfield.jpg', alt: 'Westfield Business School website project artwork', url: 'https://westfield.lovable.app/', style: 'project-westfield' },
-  { name: 'NBTI Journal', category: 'WEBSITE / BLOG', description: "Field notes from Nigeria's incubation network", year: '2026', image: '/setal/nbti-journal.jpg', alt: 'NBTI Journal website project artwork', url: 'https://nbtiblog.lovable.app/', style: 'project-nbti' },
-  { name: 'Technology Incubation Centre Lagos', category: 'WEBSITE / INNOVATION', description: 'Innovate. Connect. Grow.', year: '2026', image: '/setal/tic-lagos.png', alt: 'Technology Incubation Centre Lagos website project artwork', url: 'https://technologyincubationcenter.lovable.app/', style: 'project-tic' },
-  { name: 'SETAL Studio', category: 'WEBSITE / STUDIO', description: 'A digital home for the studio', year: '2026', image: '/setal/hero.jpg', alt: 'Iridescent liquid-metal artwork from the SETAL Studio website', url: 'https://setalstudio.pages.dev/', style: 'project-setal' },
-]
+import type { PortfolioProject } from '@/lib/portfolio-types'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 const phases = [
   { number: '00', name: 'Discovery', description: 'Two weeks immersed in your business, customers, and category. Strategy before pixels.' },
@@ -28,45 +19,169 @@ const testimonials = [
   { quote: 'I have hired the most expensive studios in New York and London. Nothing has come close to the craft and care of SETAL.', name: 'Camille Dubois', role: 'CMO, MAISON ELIXIR', avatar: '/setal/avatar-3.jpg' },
 ]
 
-export function ProjectShowcase() {
+const cardPresets = [
+  { shift: 0, scale: 1, tilt: 0, drop: 0, dim: 1, opacity: 1 },
+  { shift: 66, scale: 0.84, tilt: 2.5, drop: 8, dim: 0.78, opacity: 0.95 },
+  { shift: 112, scale: 0.72, tilt: 5, drop: 14, dim: 0.6, opacity: 0.6 },
+  { shift: 144, scale: 0.64, tilt: 7, drop: 18, dim: 0.45, opacity: 0.25 },
+]
+
+function relativeOffset(index: number, active: number, count: number) {
+  const half = Math.floor(count / 2)
+  return ((index - active + count + half) % count) - half
+}
+
+function cardStyle(offset: number): CSSProperties {
+  const distance = Math.abs(offset)
+  const preset = cardPresets[Math.min(distance, cardPresets.length - 1)]
+  const direction = Math.sign(offset)
+  return {
+    '--shift': `${direction * preset.shift}%`,
+    '--drop': `${preset.drop}%`,
+    '--scale': preset.scale,
+    '--tilt': `${direction * preset.tilt}deg`,
+    '--dim': preset.dim,
+    zIndex: 10 - Math.min(distance, 9),
+    opacity: distance >= 4 ? 0 : offset === 0 ? 1 : preset.opacity,
+    pointerEvents: distance >= 4 ? 'none' : undefined,
+  } as CSSProperties
+}
+
+export function ProjectShowcase({ projects }: { projects: PortfolioProject[] }) {
+  const count = projects.length
   const [active, setActive] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const project = projects[active]
+  const [paused, setPaused] = useState(false)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
+  const current = count ? ((active % count) + count) % count : 0
+
+  const step = useCallback((direction: number) => {
+    if (!count) return
+    setPaused(true)
+    setActive((value) => ((value % count) + direction + count) % count)
+  }, [count])
+
+  const select = useCallback((index: number) => {
+    if (!count) return
+    setPaused(true)
+    setActive(((index % count) + count) % count)
+  }, [count])
 
   useEffect(() => {
-    if (!playing) return
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % projects.length), 5200)
-    return () => window.clearInterval(timer)
-  }, [playing])
+    if (paused || count < 2) return
+    const viewport = viewportRef.current
+    if (!viewport || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-  function step(direction: number) {
-    setActive((current) => (current + direction + projects.length) % projects.length)
-  }
+    let inView = false
+    const observer = new IntersectionObserver(
+      ([entry]) => { inView = entry.isIntersecting && entry.intersectionRatio >= 0.6 },
+      { threshold: [0, 0.6] },
+    )
+    observer.observe(viewport)
+
+    const timer = window.setInterval(() => {
+      if (!inView) return
+      setActive((value) => (value + 1) % count)
+    }, 5200)
+
+    return () => {
+      observer.disconnect()
+      window.clearInterval(timer)
+    }
+  }, [paused, count])
+
+  if (!count) return null
 
   return (
-    <div className="showcase" aria-label="Interactive selected work showcase">
-      <div className="showcase-stage" aria-live="polite" aria-atomic="true">
-        <div className={`showcase-image ${project.style}`}>
-          {project.image ? <img src={project.image} alt={project.alt} /> : <div className="showcase-fallback" aria-label={project.alt}><span>OJB</span><i>ARCHITECTS</i><small>DESIGNING A BETTER TOMORROW</small></div>}
-          <span className="showcase-index">{String(active + 1).padStart(2, '0')} <i>/ {String(projects.length).padStart(2, '0')}</i></span>
-          <a className="showcase-visit" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live website`}><ArrowUpRight aria-hidden="true" /></a>
-        </div>
-        <div className="showcase-caption">
-          <div><p className="eyebrow">{project.category} · {project.year}</p><h3>{project.name}</h3><p>{project.description}</p></div>
-          <a className="text-link" href={project.url} target="_blank" rel="noreferrer">Live preview <ArrowUpRight aria-hidden="true" /></a>
+    <section className="showcase" role="region" aria-label="Selected work previews">
+      <div className="showcase-deck">
+        <div className="showcase-frame">
+          <div
+            className="showcase-viewport"
+            ref={viewportRef}
+            tabIndex={0}
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="Project cards. Use the left and right arrow keys to browse."
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+              event.preventDefault()
+              step(event.key === 'ArrowRight' ? 1 : -1)
+            }}
+            onPointerDown={(event) => {
+              swipeStartRef.current = { x: event.clientX, y: event.clientY }
+              setPaused(true)
+            }}
+            onPointerUp={(event) => {
+              const start = swipeStartRef.current
+              swipeStartRef.current = null
+              if (!start) return
+              const deltaX = event.clientX - start.x
+              const deltaY = event.clientY - start.y
+              if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY)) return
+              step(deltaX < 0 ? 1 : -1)
+            }}
+            onPointerLeave={() => { swipeStartRef.current = null }}
+            onPointerCancel={() => { swipeStartRef.current = null }}
+          >
+            {projects.map((project, index) => {
+              const offset = relativeOffset(index, current, count)
+              const isActive = offset === 0
+              const hidden = Math.abs(offset) >= 4
+              return (
+                <article
+                  key={project.slug}
+                  className={isActive ? 'showcase-card is-active' : 'showcase-card'}
+                  style={cardStyle(offset)}
+                  aria-hidden={isActive ? undefined : true}
+                  aria-label={isActive ? `${current + 1} of ${count}: ${project.name}` : undefined}
+                  onClick={isActive || hidden ? undefined : () => select(index)}
+                >
+                  {project.image ? (
+                    <img src={project.image} alt={isActive ? project.alt : ''} loading={Math.abs(offset) <= 2 ? 'eager' : 'lazy'} draggable={false} />
+                  ) : (
+                    <div className="showcase-card-fallback" aria-hidden="true">
+                      <span>{project.category}</span>
+                      <strong>{project.name}</strong>
+                    </div>
+                  )}
+                  <div className="showcase-card-caption">
+                    <div>
+                      <p className="eyebrow">{project.category} · {project.year}</p>
+                      <h2>{project.name}</h2>
+                      <p>{project.description}</p>
+                    </div>
+                    <a className="showcase-visit" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live website`} tabIndex={isActive ? 0 : -1} onClick={(event) => { if (!isActive) event.preventDefault() }}><ArrowUpRight aria-hidden="true" /></a>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          <div className="showcase-footer">
+            <button className="play-control" type="button" aria-label={paused ? 'Play slideshow' : 'Pause slideshow'} onClick={() => setPaused(!paused)}>
+              {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+              <span>{paused ? 'Play' : 'Pause'}</span>
+            </button>
+            <div className="showcase-dots" role="group" aria-label="Choose a project">
+              {projects.map((project, index) => (
+                <button
+                  key={project.slug}
+                  className={index === current ? 'showcase-dot active' : 'showcase-dot'}
+                  type="button"
+                  aria-label={`Show project ${index + 1}: ${project.name}`}
+                  aria-current={index === current ? 'true' : undefined}
+                  onClick={() => select(index)}
+                />
+              ))}
+            </div>
+            <div className="showcase-paging">
+              <button className="round-control" type="button" aria-label="Previous project" onClick={() => step(-1)}><ArrowLeft aria-hidden="true" /></button>
+              <button className="round-control" type="button" aria-label="Next project" onClick={() => step(1)}><ArrowRight aria-hidden="true" /></button>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="showcase-controls">
-        <div className="showcase-dots" role="group" aria-label="Choose a project">
-          {projects.map((item, index) => <button key={item.name} type="button" className={index === active ? 'showcase-dot active' : 'showcase-dot'} aria-label={`Show ${item.name}`} aria-pressed={index === active} onClick={() => setActive(index)}><span className="sr-only">{item.name}</span></button>)}
-        </div>
-        <div className="showcase-control-buttons">
-          <button className="play-control" type="button" aria-pressed={playing} onClick={() => setPlaying((value) => !value)}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}<span>{playing ? 'Pause' : 'Play'} showcase</span></button>
-          <button className="round-control" type="button" aria-label="Previous project" onClick={() => step(-1)}><ArrowLeft aria-hidden="true" /></button>
-          <button className="round-control" type="button" aria-label="Next project" onClick={() => step(1)}><ArrowRight aria-hidden="true" /></button>
-        </div>
-      </div>
-    </div>
+    </section>
   )
 }
 
