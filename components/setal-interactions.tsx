@@ -1,8 +1,8 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react'
 import type { PortfolioProject } from '@/lib/portfolio-types'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 const phases = [
   { number: '00', name: 'Discovery', description: 'Two weeks immersed in your business, customers, and category. Strategy before pixels.' },
@@ -19,68 +19,160 @@ const testimonials = [
   { quote: 'I have hired the most expensive studios in New York and London. Nothing has come close to the craft and care of SETAL.', name: 'Camille Dubois', role: 'CMO, MAISON ELIXIR', avatar: '/setal/avatar-3.jpg' },
 ]
 
+const cardPresets = [
+  { shift: 0, scale: 1, tilt: 0, drop: 0, dim: 1, opacity: 1 },
+  { shift: 66, scale: 0.84, tilt: 2.5, drop: 8, dim: 0.78, opacity: 0.95 },
+  { shift: 112, scale: 0.72, tilt: 5, drop: 14, dim: 0.6, opacity: 0.6 },
+  { shift: 144, scale: 0.64, tilt: 7, drop: 18, dim: 0.45, opacity: 0.25 },
+]
+
+function relativeOffset(index: number, active: number, count: number) {
+  const half = Math.floor(count / 2)
+  return ((index - active + count + half) % count) - half
+}
+
+function cardStyle(offset: number): CSSProperties {
+  const distance = Math.abs(offset)
+  const preset = cardPresets[Math.min(distance, cardPresets.length - 1)]
+  const direction = Math.sign(offset)
+  return {
+    '--shift': `${direction * preset.shift}%`,
+    '--drop': `${preset.drop}%`,
+    '--scale': preset.scale,
+    '--tilt': `${direction * preset.tilt}deg`,
+    '--dim': preset.dim,
+    zIndex: 10 - Math.min(distance, 9),
+    opacity: distance >= 4 ? 0 : offset === 0 ? 1 : preset.opacity,
+    pointerEvents: distance >= 4 ? 'none' : undefined,
+  } as CSSProperties
+}
+
 export function ProjectShowcase({ projects }: { projects: PortfolioProject[] }) {
-  const trackRef = useRef<HTMLDivElement>(null)
-  const activeRef = useRef(0)
+  const count = projects.length
+  const [active, setActive] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
+  const current = count ? ((active % count) + count) % count : 0
+
+  const step = useCallback((direction: number) => {
+    if (!count) return
+    setPaused(true)
+    setActive((value) => ((value % count) + direction + count) % count)
+  }, [count])
+
+  const select = useCallback((index: number) => {
+    if (!count) return
+    setPaused(true)
+    setActive(((index % count) + count) % count)
+  }, [count])
 
   useEffect(() => {
-    const track = trackRef.current
-    if (!track || projects.length < 2 || window.matchMedia('(max-width: 760px), (prefers-reduced-motion: reduce)').matches) return
+    if (paused || count < 2) return
+    const viewport = viewportRef.current
+    if (!viewport || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    let inView = false
+    const observer = new IntersectionObserver(
+      ([entry]) => { inView = entry.isIntersecting && entry.intersectionRatio >= 0.6 },
+      { threshold: [0, 0.6] },
+    )
+    observer.observe(viewport)
 
     const timer = window.setInterval(() => {
-      const next = (activeRef.current + 1) % projects.length
-      activeRef.current = next
-      track.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
+      if (!inView) return
+      setActive((value) => (value + 1) % count)
     }, 5200)
 
-    return () => window.clearInterval(timer)
-  }, [projects.length])
+    return () => {
+      observer.disconnect()
+      window.clearInterval(timer)
+    }
+  }, [paused, count])
 
-  if (!projects.length) return null
+  if (!count) return null
 
   return (
     <section className="showcase" role="region" aria-label="Selected work previews">
-      <div
-        className="showcase-gallery"
-        ref={trackRef}
-        tabIndex={0}
-        aria-label="Project previews; scroll or use the arrow keys to browse"
-        onWheel={(event) => {
-          if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
-          event.preventDefault()
-          const next = Math.max(0, Math.min(projects.length - 1, activeRef.current + Math.sign(event.deltaY)))
-          trackRef.current?.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-          event.preventDefault()
-          const direction = event.key === 'ArrowRight' ? 1 : -1
-          const next = Math.max(0, Math.min(projects.length - 1, activeRef.current + direction))
-          trackRef.current?.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
-        }}
-        onScroll={(event) => {
-          const track = event.currentTarget
-          const trackBounds = track.getBoundingClientRect()
-          const index = Array.from(track.children).reduce((closest, child, childIndex, cards) => {
-            const distance = Math.abs(child.getBoundingClientRect().left - trackBounds.left)
-            return distance < Math.abs(cards[closest].getBoundingClientRect().left - trackBounds.left) ? childIndex : closest
-          }, 0)
-          activeRef.current = index
-        }}
-      >
-        {projects.map((project, index) => (
-          <article className="showcase-panel" key={project.slug} aria-label={`${index + 1} of ${projects.length}: ${project.name}`}>
-            <img src={project.image} alt={project.alt} loading={index === 0 ? 'eager' : 'lazy'} />
-            <div className="showcase-caption">
-              <div>
-                <p className="eyebrow">{project.category} · {project.year}</p>
-                <h2>{project.name}</h2>
-                <p>{project.description}</p>
-              </div>
-              <a className="showcase-visit" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live website`}><ArrowUpRight aria-hidden="true" /></a>
+      <div className="showcase-deck">
+        <div className="showcase-frame">
+          <div
+            className="showcase-viewport"
+            ref={viewportRef}
+            tabIndex={0}
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="Project cards. Use the left and right arrow keys to browse."
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+              event.preventDefault()
+              step(event.key === 'ArrowRight' ? 1 : -1)
+            }}
+            onPointerDown={(event) => {
+              swipeStartRef.current = { x: event.clientX, y: event.clientY }
+              setPaused(true)
+            }}
+            onPointerUp={(event) => {
+              const start = swipeStartRef.current
+              swipeStartRef.current = null
+              if (!start) return
+              const deltaX = event.clientX - start.x
+              const deltaY = event.clientY - start.y
+              if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY)) return
+              step(deltaX < 0 ? 1 : -1)
+            }}
+            onPointerLeave={() => { swipeStartRef.current = null }}
+            onPointerCancel={() => { swipeStartRef.current = null }}
+          >
+            {projects.map((project, index) => {
+              const offset = relativeOffset(index, current, count)
+              const isActive = offset === 0
+              const hidden = Math.abs(offset) >= 4
+              return (
+                <article
+                  key={project.slug}
+                  className={isActive ? 'showcase-card is-active' : 'showcase-card'}
+                  style={cardStyle(offset)}
+                  aria-hidden={isActive ? undefined : true}
+                  aria-label={isActive ? `${current + 1} of ${count}: ${project.name}` : undefined}
+                  onClick={isActive || hidden ? undefined : () => select(index)}
+                >
+                  <img src={project.image} alt={isActive ? project.alt : ''} loading={Math.abs(offset) <= 2 ? 'eager' : 'lazy'} draggable={false} />
+                  <div className="showcase-card-caption">
+                    <div>
+                      <p className="eyebrow">{project.category} · {project.year}</p>
+                      <h2>{project.name}</h2>
+                      <p>{project.description}</p>
+                    </div>
+                    <a className="showcase-visit" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live website`} tabIndex={isActive ? 0 : -1} onClick={(event) => { if (!isActive) event.preventDefault() }}><ArrowUpRight aria-hidden="true" /></a>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          <div className="showcase-footer">
+            <button className="play-control" type="button" aria-label={paused ? 'Play slideshow' : 'Pause slideshow'} onClick={() => setPaused(!paused)}>
+              {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+              <span>{paused ? 'Play' : 'Pause'}</span>
+            </button>
+            <div className="showcase-dots" role="group" aria-label="Choose a project">
+              {projects.map((project, index) => (
+                <button
+                  key={project.slug}
+                  className={index === current ? 'showcase-dot active' : 'showcase-dot'}
+                  type="button"
+                  aria-label={`Show project ${index + 1}: ${project.name}`}
+                  aria-current={index === current ? 'true' : undefined}
+                  onClick={() => select(index)}
+                />
+              ))}
             </div>
-          </article>
-        ))}
+            <div className="showcase-paging">
+              <button className="round-control" type="button" aria-label="Previous project" onClick={() => step(-1)}><ArrowLeft aria-hidden="true" /></button>
+              <button className="round-control" type="button" aria-label="Next project" onClick={() => step(1)}><ArrowRight aria-hidden="true" /></button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   )
